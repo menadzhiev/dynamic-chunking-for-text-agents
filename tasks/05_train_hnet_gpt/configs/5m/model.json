@@ -1,0 +1,54 @@
+{
+  "model_type": "hnet_gpt",
+  "implementation": "cmc.hnet_gpt.v1",
+  "arch_layout": [
+    "m2",
+    [
+      "G2"
+    ],
+    "m2"
+  ],
+  "d_model": [
+    128,
+    256
+  ],
+  "d_intermediate": [
+    0,
+    1024
+  ],
+  "vocab_size": 259,
+  "n_positions": 12288,
+  "ssm_cfg": {
+    "d_conv": 4,
+    "expand": 2,
+    "d_state": 16,
+    "chunk_size": 64,
+    "headdim": 64
+  },
+  "attn_cfg": {
+    "num_heads": [
+      4,
+      8
+    ],
+    "rotary_emb_dim": [
+      32,
+      32
+    ],
+    "window_size": [
+      -1,
+      -1
+    ]
+  },
+  "tie_embeddings": false,
+  "target_chunk_ratio": 4.0,
+  "ratio_loss_weight": 0.03,
+  "gpt2": {
+    "activation_function": "gelu_new",
+    "resid_pdrop": 0.1,
+    "embd_pdrop": 0.1,
+    "attn_pdrop": 0.1,
+    "layer_norm_epsilon": 1e-05,
+    "initializer_range": 0.02,
+    "attention_implementation": "eager"
+  }
+}

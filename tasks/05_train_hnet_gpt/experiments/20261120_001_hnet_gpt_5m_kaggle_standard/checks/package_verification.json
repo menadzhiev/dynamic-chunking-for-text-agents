@@ -1,0 +1,31 @@
+{
+  "schema": "cmc.package_check.v1",
+  "bundle_sha256": "7310e7524f433c30d906f61709e4f96f309fbcafe845ed0c2d824f62b7cf80d0",
+  "file_checksums_verified": true,
+  "embedded_dataset_verified": true,
+  "tests": [
+    {
+      "case": "zip",
+      "status": "passed",
+      "checks": [
+        "bootstrap",
+        "data_sha256",
+        "fresh_5_epoch_token_mean",
+        "test_all_tasks",
+        "default_model_forward"
+      ]
+    },
+    {
+      "case": "unpacked",
+      "status": "passed",
+      "checks": [
+        "bootstrap",
+        "data_sha256",
+        "fresh_5_epoch_token_mean",
+        "test_all_tasks",
+        "default_model_forward"
+      ]
+    }
+  ],
+  "cuda_training_executed": false
+}

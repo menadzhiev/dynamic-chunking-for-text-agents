@@ -1,0 +1,64 @@
+# Python environments and caches
+__pycache__/
+*.py[cod]
+.venv/
+.cmc_venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.cache/
+
+# Local configuration, credentials and OS files
+.DS_Store
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+/tasks/01_zero_shot/tokens/
+
+# Downloaded source materials and external dependencies
+/materials/
+/external/
+
+# Raw datasets, generated trajectories and prepared training data
+/data/raw/
+/data/processed/
+/tasks/01_zero_shot/results_*/
+/tasks/02_prepare_dataset/training_data/
+/tasks/02_prepare_dataset/exports/
+/tasks/02_prepare_dataset/split_plans/*.lock
+
+# Training checkpoints and generated experiment artifacts
+**/checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+wandb/
+/tasks/*/experiments/*/runs/
+/tasks/*/experiments/*/evaluations/
+/tasks/*/experiments/*/imports/
+/tasks/*/experiments/*/packages/**/*.zip
+/tasks/*/templates/experiment/packages/**/*.zip
+*.tmp
+*.lock
+
+# LaTeX build artifacts; keep sources, figures and final PDFs
+/report/*.aux
+/report/*.fdb_latexmk
+/report/*.fls
+/report/*.log
+/report/*.nav
+/report/*.out
+/report/*.snm
+/report/*.toc
+/report/*.synctex.gz
+/report/*.vrb
+/reports/generated/
+/reports/output/
+/reports/.runtime.json

@@ -1,0 +1,63 @@
+"""Experiment entry point. Customize selection or training here when needed."""
+from pathlib import Path
+import os
+import sys
+os.environ.setdefault('JAX_PLATFORMS', 'cpu')
+os.environ.setdefault('TOKENIZERS_PARALLELISM', 'false')
+EXPERIMENT_DIR = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = next(p for p in EXPERIMENT_DIR.parents if (p / 'shared/experiment_tools/config.py').is_file())
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+from shared.experiment_tools import config, datasets, packaging, results
+from shared.experiment_tools.platforms import local
+
+
+def settings():
+    return config.load(EXPERIMENT_DIR)
+
+
+def prepare(cfg):
+    # Add experiment-specific data processing here if config selection is insufficient.
+    return datasets.prepare(cfg)
+
+
+def train(cfg, data):
+    return local.run(cfg, data)
+
+
+def execute(cfg, data, *, cloud=False, result_dir=None):
+    from shared.experiment_tools.prompting import check_prepared
+    check_prepared(cfg, data)
+    if cfg['platform'] in ('kaggle', 'colab') and not cloud:
+        archive, notebook = packaging.build(cfg)
+        print('Импортируй ноутбук в', cfg['platform'], ':', notebook)
+        print('Подключи архив эксперимента:', archive)
+        return dict(archive=archive, notebook=notebook)
+    if cloud and cfg['training']['device'] != 'cpu':
+        import torch
+        if not torch.cuda.is_available():
+            raise RuntimeError('Включи GPU в настройках облачного ноутбука перед обучением.')
+    session, summary = train(cfg, data)
+    print('Каталог запуска:', session.run_dir)
+    if cloud:
+        archive = results.export_run(session.run_dir, result_dir or EXPERIMENT_DIR / 'packages/results')
+        print('Скачай результат до остановки сессии:', archive, flush=True)
+    return session, summary
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--cloud', action='store_true')
+    parser.add_argument('--result-dir', type=Path)
+    parser.add_argument('--preview-json', type=Path)
+    args = parser.parse_args()
+    cfg = settings()
+    data = prepare(cfg)
+    if args.preview_json:
+        from shared.experiment_tools.dataset_view import write_preview
+        write_preview(data,args.preview_json)
+        print('Предпросмотр подготовлен:',args.preview_json)
+    else:
+        datasets.show(data)
+        execute(cfg, data, cloud=args.cloud, result_dir=args.result_dir)

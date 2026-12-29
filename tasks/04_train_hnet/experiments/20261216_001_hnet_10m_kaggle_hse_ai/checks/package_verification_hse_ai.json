@@ -1,0 +1,40 @@
+{
+  "schema": "cmc.package_check.v1",
+  "experiment": "20261216_001_hnet_10m_kaggle_hse_ai",
+  "bundle_sha256": "ca8ea864e39406854612180c200ca4888773aeda82be06c32cee7e4fe5fe218c",
+  "bundle_id": "d4099224b33a47c7fa39dc2436649610d7e952909c5f1afb79fd796bf769b825",
+  "notebook_sha256": "814b6e45bc23ebc181c9743c455b5b74c40d854eba02ee5d324fbc10efe354b1",
+  "dataset_sha256": "9a5b03d95a7bfd4f7edf034c5a4c448a90557e0e9dfd1cde41cf32eb1e201cb6",
+  "tests": [
+    {
+      "platform": "kaggle",
+      "input": "zip",
+      "stdlib_bootstrap": true,
+      "environment_install_commands_mocked": true,
+      "embedded_sha256": true,
+      "full_preview_matches_local": true
+    },
+    {
+      "platform": "kaggle",
+      "input": "unpacked",
+      "stdlib_bootstrap": true,
+      "environment_install_commands_mocked": true,
+      "embedded_sha256": true
+    },
+    {
+      "platform": "colab",
+      "input": "zip",
+      "stdlib_bootstrap": true,
+      "environment_install_commands_mocked": true,
+      "embedded_sha256": true
+    },
+    {
+      "platform": "colab",
+      "input": "unpacked",
+      "stdlib_bootstrap": true,
+      "environment_install_commands_mocked": true,
+      "embedded_sha256": true
+    }
+  ],
+  "cuda_training_executed": false
+}

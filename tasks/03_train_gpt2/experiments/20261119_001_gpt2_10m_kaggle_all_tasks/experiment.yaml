@@ -1,0 +1,49 @@
+schema: cmc.experiment.v1
+model:
+  family: gpt2
+  size: 10m
+  overrides:
+    n_positions: 2048
+    n_ctx: 2048
+prompt:
+  builder: scripts/prompt.py
+  history_steps: 512
+platform: kaggle
+data:
+  archive: tasks/02_prepare_dataset/exports/cmc_dataset_2026-11-19_004.zip
+  tasks: null
+  target_format: cmc.short_observation_reasoning.v1
+  worlds:
+    train: null
+    validation: null
+    test: null
+training:
+  epochs: 5
+  batch_size: 2
+  gradient_accumulation_steps: 4
+  learning_rate: 0.0003
+  max_optimizer_steps: null
+  resume_from: latest
+  lr_schedule: constant_with_warmup
+  warmup_steps: 100
+  initial_validation: false
+evaluation:
+  training_run: latest
+  checkpoint: final
+  evaluation_split: test
+  offline_scope: selected
+  device: auto
+  batch_size: 1
+  num_threads: 4
+  max_new_tokens: 256
+  examples_per_task: 10
+  tasks:
+  - place_table
+  - make_wood_pickaxe
+  - collect_stone
+  - make_stone_pickaxe
+  - collect_iron
+  world_seeds: null
+  world_limit: null
+  verbose_steps: false
+  allow_interrupted: false

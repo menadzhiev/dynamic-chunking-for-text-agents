@@ -1,0 +1,59 @@
+schema: cmc.experiment.v1
+comparison_group: cmc_5m_loss_20261119
+model:
+  family: hnet
+  size: 5m
+  overrides: {}
+prompt:
+  builder: scripts/prompt.py
+  history_steps: 512
+platform: kaggle
+data:
+  archive: tasks/02_prepare_dataset/exports/cmc_dataset_2026-11-19_005.zip
+  cloud_delivery: embedded
+  target_format: cmc.original_reasoning.v1
+  tasks: null
+  worlds:
+    train: null
+    validation: null
+    test: null
+training:
+  epochs: 5
+  seed: 42
+  batch_size: 1
+  gradient_accumulation_steps: 8
+  gradient_checkpointing: true
+  learning_rate: 0.0003
+  weight_decay: 0.01
+  gradient_clip: 1.0
+  max_optimizer_steps: null
+  resume_from: null
+  lr_schedule: constant_with_warmup
+  warmup_steps: 100
+  initial_validation: false
+  loss:
+    mode: weighted_sections
+    action_weight: 0.5
+evaluation:
+  training_run: latest
+  checkpoint: final
+  evaluation_split: test
+  offline_scope: selected
+  device: auto
+  batch_size: 1
+  num_threads: 4
+  max_new_tokens: 1024
+  examples_per_task: 10
+  tasks:
+  - place_table
+  - make_wood_pickaxe
+  - collect_stone
+  - make_stone_pickaxe
+  - collect_iron
+  world_seeds: null
+  world_limit: null
+  verbose_steps: false
+  allow_interrupted: false
+artifacts:
+  train_notebook: train_hnet_5m_weighted.ipynb
+  bundle: experiment_hnet_5m_weighted.zip

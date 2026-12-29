@@ -1,0 +1,685 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,booktabs}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\graphicspath{{figures/}}
+
+% Compile with: latexmk -pdf presentation.tex
+% Presenter cues are included as Beamer notes (hidden in the PDF).
+\setbeameroption{hide notes}
+\definecolor{navy}{HTML}{15283F}
+\definecolor{gptblue}{HTML}{526AA8}
+\definecolor{hnetteal}{HTML}{087F80}
+\definecolor{muted}{HTML}{536477}
+\definecolor{softblue}{HTML}{E8EEF9}
+\definecolor{softteal}{HTML}{E3F3F0}
+\definecolor{linegray}{HTML}{D8E1E8}
+\definecolor{panelgray}{HTML}{F1F3F5}
+\setbeamercolor{normal text}{fg=navy,bg=white}
+\setbeamercolor{structure}{fg=hnetteal}
+\setbeamercolor{frametitle}{fg=navy,bg=white}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamercolor{section in head/foot}{fg=white,bg=navy}
+\setbeamerfont{section in head/foot}{size=\small,series=\bfseries}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\small\raise.15ex\hbox{\color{hnetteal}$\bullet$}}
+\setbeamertemplate{itemize subitem}{\small\raise.15ex\hbox{\color{hnetteal}$\circ$}}
+\setbeamertemplate{headline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=5mm,dp=2.2mm,leftskip=2.5mm,rightskip=2.5mm]{section in head/foot}%
+    \usebeamerfont{section in head/foot}\insertsectionhead\ifdefined\insertframetitle\ifx\insertframetitle\empty\else: \insertframetitle\fi\fi
+  \end{beamercolorbox}%
+}
+% The section and frame title share the top rail.
+\setbeamertemplate{frametitle}{}
+
+% Native Beamer blocks: a compact title strip and a neutral body.
+\setbeamercolor{block title}{fg=white,bg=navy}
+\setbeamerfont{block title}{size=\small,series=\bfseries}
+\setbeamercolor{block body}{fg=navy,bg=panelgray}
+\setbeamerfont{block body}{size=\normalsize}
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamercolor{footer title}{fg=white,bg=navy}
+\setbeamerfont{footer title}{size=\scriptsize}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.8mm,dp=1.3mm]{footer title}%
+    \usebeamerfont{footer title}%
+    \hbox to \paperwidth{%
+      \hspace{2.5mm}\insertshorttitle\hfill
+      \insertframenumber/\inserttotalframenumber\hspace{2mm}%
+    }%
+  \end{beamercolorbox}%
+}
+\newcommand{\key}[1]{\textcolor{hnetteal}{\textbf{#1}}}
+\newcommand{\gpt}[1]{\textcolor{gptblue}{\textbf{#1}}}
+\newcommand{\smallsource}[1]{\par\vspace{1.5mm}{\scriptsize\color{muted}#1\par}}
+\newcommand{\subhead}[1]{{\normalsize\bfseries #1\par}\vspace{.6mm}}
+\newcommand{\metric}[2]{%
+  {\LARGE\bfseries\color{hnetteal}#1\par}%
+  \vspace{0.6mm}{\small #2\par}%
+}
+\tikzset{
+  stage/.style={draw=linegray,rounded corners=2pt,align=center,inner sep=3pt,minimum height=9mm},
+  flow/.style={-{Latex[length=2mm]},draw=muted,semithick},
+  byte/.style={draw=linegray,rounded corners=1.5pt,align=center,minimum width=14mm,minimum height=14mm,inner sep=2pt}
+}
+
+\title{Fixed Tokenization vs. Dynamic Chunking: A Case Study in Text-Based Decision Making}
+\author{Maksim Menadzhiev}
+\date{}
+
+
+% Neutral panels with identical height; only the content varies.
+\newcommand{\panel}[2][42mm]{%
+  \begingroup
+  \setlength{\fboxsep}{2.4mm}%
+  \noindent\colorbox{panelgray}{%
+    \begin{minipage}[t][#1][t]{\dimexpr\linewidth-2\fboxsep\relax}%
+      \setlength{\abovedisplayskip}{4pt}%
+      \setlength{\belowdisplayskip}{4pt}%
+      \setlength{\abovedisplayshortskip}{3pt}%
+      \setlength{\belowdisplayshortskip}{3pt}%
+      #2%
+    \end{minipage}}%
+  \endgroup
+}
+\newcommand{\takeaway}[1]{%
+  \begingroup
+    \setlength{\fboxsep}{2.2mm}%
+    \noindent\colorbox{panelgray}{%
+      \begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}
+      #1
+      \end{minipage}}%
+  \endgroup
+}
+\begin{document}
+
+% Title slide: plain navy rails, with only the project title and author.
+{
+\setbeamertemplate{headline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=5mm,dp=2.2mm]{section in head/foot}%
+    \hbox{}%
+  \end{beamercolorbox}%
+}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.8mm,dp=1.3mm]{footer title}%
+    \hbox{}%
+  \end{beamercolorbox}%
+}
+\begin{frame}[t]
+\centering
+\vspace*{19mm}
+{\huge\bfseries Fixed Tokenization vs.\\[1mm]Dynamic Chunking\par}
+\vspace{3mm}
+{\Large A Case Study in Text-Based Decision Making\par}
+\vspace{9mm}
+{\large Maksim Menadzhiev\par}
+\end{frame}
+}
+
+\section{Introduction}
+
+% First substantive slide.
+\begin{frame}[t]{Fixed Tokenization vs. Dynamic Chunking}
+\vspace{-2mm}
+\begin{block}{Hwang et al. (2025)}
+\textit{Dynamic Chunking for End-to-End Hierarchical Sequence Modeling}
+\end{block}
+\vspace{-1.5mm}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\textwidth}
+\begin{block}{Fixed tokenization}
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=black!65,fill=white,text=black,rounded corners=1pt,
+    minimum width=57mm,minimum height=5.2mm,align=center,font=\small,inner sep=1pt},
+  arr/.style={-{Latex[length=1.2mm]},draw=black!70,semithick}
+]
+\node[box] (t) at (0,0) {Text};
+\node[box] (tok) at (0,-.8667) {Fixed tokenizer};
+\node[box] (tokens) at (0,-1.7333) {Tokens};
+\node[box] (m) at (0,-2.6) {Main network};
+\draw[arr] (t)--(tok);
+\draw[arr] (tok)--(tokens);
+\draw[arr] (tokens)--(m);
+\end{tikzpicture}\par
+\end{block}
+\end{column}
+\begin{column}{.48\textwidth}
+\begin{block}{Dynamic chunking}
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=black!65,fill=white,text=black,rounded corners=1pt,
+    minimum width=57mm,minimum height=5.2mm,align=center,font=\small,inner sep=1pt},
+  arr/.style={-{Latex[length=1.2mm]},draw=black!70,semithick}
+]
+\node[box] (t) at (0,0) {Text};
+\node[box] (b) at (0,-.65) {UTF-8 bytes};
+\node[box] (h) at (0,-1.3) {Byte representations};
+\node[box] (c) at (0,-1.95) {Dynamic chunking};
+\node[box] (m) at (0,-2.6) {Main network};
+\draw[arr] (t)--(b);
+\draw[arr] (b)--(h);
+\draw[arr] (h)--(c);
+\draw[arr] (c)--(m);
+\end{tikzpicture}\par
+\end{block}
+\end{column}
+\end{columns}
+
+\begin{block}{Why might this help?}
+Learned segmentation gives the model an additional degree of freedom, allowing it to adapt its text representation to the learning objective.
+\end{block}
+\note{Introduce the idea of a tokenizer fixed before model training. H-Net instead learns segmentation using hidden representations of individual bytes. The extra freedom may let segmentation adapt to the learning objective. The claim is a motivation, not an established universal advantage.}
+\end{frame}
+
+
+% Contents: the introduction has already been presented.
+{
+\setbeamertemplate{headline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=5mm,dp=2.2mm,leftskip=2.5mm,rightskip=2.5mm]{section in head/foot}%
+    \usebeamerfont{section in head/foot}Table of Contents
+  \end{beamercolorbox}%
+}
+\setbeamertemplate{enumerate item}{%
+  \tikz[baseline=(n.base)]\node[fill=navy,text=white,circle,inner sep=0pt,minimum size=5.6mm,font=\small\bfseries] (n) {\insertenumlabel};%
+}
+\begin{frame}
+\vfill
+{\Large
+\begin{enumerate}
+\setlength{\itemsep}{5mm}
+\item Dynamic Chunking and H-Net
+\item Environment and Problem Formulation
+\item Data Collection and Preparation
+\item Experimental Setup and Results
+\item Conclusion
+\end{enumerate}
+}
+\vfill
+\note{The introduction is already covered. Briefly outline the five remaining sections.}
+\end{frame}
+}
+
+\section{1. Dynamic Chunking and H-Net}
+
+% Architecture comparison and concrete byte encoding.
+\begin{frame}{Architecture Comparison}
+\begin{block}{Architectures compared}
+\centering
+\begin{tikzpicture}[
+  modelstep/.style={draw=black!65,fill=white,text=black,rounded corners=1pt,
+    minimum height=8.5mm,align=center,font=\small,inner sep=2pt},
+  arr/.style={-{Latex[length=1.5mm]},draw=black!70,semithick}
+]
+\node[anchor=west,font=\small\bfseries] at (0,0) {GPT-2};
+\node[modelstep,minimum width=16mm] (gt) at (2.1,0) {Text};
+\node[modelstep,minimum width=19mm] (gto) at (4.1,0) {Tokens};
+\node[modelstep,minimum width=28mm] (gh) at (6.8,0) {Hidden\\representations};
+\node[modelstep,minimum width=24mm] (gm) at (12.1,0) {Main\\network};
+\draw[arr] (gt)--(gto);
+\draw[arr] (gto)--(gh);
+\draw[arr] (gh)--(gm);
+
+\node[anchor=west,font=\small\bfseries] at (0,-1.32) {H-Net};
+\node[modelstep,minimum width=16mm] (ht) at (2.1,-1.32) {Text};
+\node[modelstep,minimum width=19mm] (hb) at (4.1,-1.32) {Bytes};
+\node[modelstep,minimum width=28mm] (hh) at (6.8,-1.32) {Byte\\representations};
+\node[modelstep,minimum width=23mm] (hc) at (9.6,-1.32) {Dynamic\\chunking};
+\node[modelstep,minimum width=24mm] (hm) at (12.1,-1.32) {Main\\network};
+\draw[arr] (ht)--(hb);
+\draw[arr] (hb)--(hh);
+\draw[arr] (hh)--(hc);
+\draw[arr] (hc)--(hm);
+\end{tikzpicture}\par
+\end{block}
+
+\begin{block}{UTF-8 encoding: \texttt{get wood}}
+\centering
+\setlength{\arraycolsep}{5.5pt}
+\renewcommand{\arraystretch}{1.38}
+\(
+\begin{array}{c|cccccccc}
+\text{Character}&g&e&t&\sqcup&w&o&o&d\\
+\text{Byte}&103&101&116&32&119&111&111&100
+\end{array}
+\)\par
+\medskip
+A trainable encoder transforms the byte sequence into hidden representations:\par
+\smallskip
+\(\displaystyle (x_1,\ldots,x_L)\longrightarrow(h_1,\ldots,h_L)\)\par
+\end{block}
+\note{State that the experiment compares GPT-2 and H-Net. GPT-2 applies a fixed tokenizer before constructing hidden representations. H-Net instead constructs hidden representations of the UTF-8 bytes and learns how to chunk them. The open box denotes a space, encoded as byte 32.}
+\end{frame}
+
+% Mathematical explanation of the learned boundary detector.
+\begin{frame}{Boundary Detection}
+\begin{block}{Trainable transformations}
+\centering
+\(\displaystyle q_t=W_qh_t,\qquad k_t=W_kh_t\)\par
+\end{block}
+
+\begin{block}{Probability of starting a new chunk}
+\centering
+\(\displaystyle
+p_t=\frac12\left(1-\frac{q_t^\top k_{t-1}}
+{\|q_t\|\,\|k_{t-1}\|}\right),\qquad t\geq 2
+\)\par
+\medskip
+Higher cosine similarity means a lower boundary probability.\par
+\end{block}
+
+\begin{block}{Boundary indicator}
+\centering
+\(\displaystyle b_t=\mathbf{1}_{\{p_t\geq 0.5\}},\qquad b_1=1.\)\par
+\end{block}
+\note{The two learned transformations produce query and key vectors for neighboring byte representations. The cosine similarity lies between minus one and one, and its transformed value is a boundary probability. Higher similarity gives a lower probability of starting a new chunk. At inference a hard boundary indicator is obtained by thresholding this probability.}
+\end{frame}
+
+% A concrete illustrative segmentation, followed by the token analogy.
+\begin{frame}{Chunk Formation}
+\begin{block}{Illustrative example}
+\centering
+\begin{tikzpicture}[
+  bytebox/.style={draw=black!45,rounded corners=1.1pt,align=center,
+    minimum width=15.4mm,minimum height=17mm,inner sep=2pt,font=\small},
+  chunkbox/.style={rounded corners=1.5pt,align=center,
+    minimum height=8.5mm,inner sep=2pt,font=\small}
+]
+\foreach \i/\charlabel/\bb in {1/g/1,2/e/0,3/t/0,4/$\sqcup$/1,5/w/0,6/o/0,7/o/0,8/d/0}{
+  \ifnum\i<4\def\bc{softblue}\else\def\bc{softteal}\fi
+  \node[bytebox,fill=\bc] (b\i) at ({(\i-1)*1.62},0)
+    {\charlabel\\$h_{\i}$\\$b_{\i}=\bb$};
+}
+\node[chunkbox,draw=gptblue,fill=softblue,minimum width=47.8mm] (c1)
+  at (1.62,-1.72) {$C_1$: \texttt{get}};
+\node[chunkbox,draw=hnetteal,fill=softteal,minimum width=80.2mm] (c2)
+  at (8.10,-1.72) {$C_2$: $\sqcup$\texttt{wood}};
+\draw[-{Latex[length=1.5mm]},draw=gptblue,semithick] (b2.south)--(c1.north);
+\draw[-{Latex[length=1.5mm]},draw=hnetteal,semithick] (b6.south)--(c2.north);
+\end{tikzpicture}\par
+\medskip
+\(\displaystyle (h_1,\ldots,h_L)=C_1\sqcup\cdots\sqcup C_M\)\par
+\end{block}
+
+\begin{block}{Chunks as analogues of tokens}
+Chunks play a role analogous to tokens in the main network. H-Net is still trained to autoregressively predict the next byte.
+\end{block}
+\note{The segmentation is illustrative, not an observed segmentation from the trained H-Net. A boundary at the first and fourth positions partitions the hidden sequence into two consecutive fragments. Explain the analogy: both tokens and chunks act as sequence units for the main network, while H-Net predicts bytes at its output.}
+\end{frame}
+
+\section{2. Environment and Problem Formulation}
+
+\begin{frame}{CrafText}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.42\textwidth}
+\begin{block}{Environment}
+\begin{itemize}
+\setlength{\itemsep}{5mm}
+\item \(16\times16\) game world
+\item \(9\times9\) observation area
+\item Textual observations
+\item Movement, resource collection and crafting
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.53\textwidth}
+\begin{block}{Tasks}
+\centering
+\small
+\renewcommand{\arraystretch}{1.30}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Instruction & Action limit\\
+\midrule
+Place a crafting table & 50\\
+Craft a wooden pickaxe & 75\\
+Collect stone & 100\\
+Craft a stone pickaxe & 125\\
+Collect iron & 150\\
+\bottomrule
+\end{tabular}\par
+\end{block}
+\end{column}
+\end{columns}
+
+\begin{block}{Example: Collect stone}
+\centering
+\begin{tikzpicture}[
+  taskbox/.style={draw=black!65,fill=white,text=black,rounded corners=1.5pt,
+    minimum height=10mm,align=center,font=\small,inner sep=2pt},
+  arr/.style={-{Latex[length=1.5mm]},draw=black!70,semithick}
+]
+\node[taskbox,minimum width=27mm] (wood) at (0,0) {Collect wood};
+\node[taskbox,minimum width=30mm] (table) at (3.4,0) {Place crafting\\table};
+\node[taskbox,minimum width=33mm] (pick) at (7.1,0) {Craft wooden\\pickaxe};
+\node[taskbox,minimum width=27mm] (stone) at (10.65,0) {Collect stone};
+\draw[arr] (wood)--(table);
+\draw[arr] (table)--(pick);
+\draw[arr] (pick)--(stone);
+\end{tikzpicture}\par
+\end{block}
+\note{The environment is based on Craftax Classic. The model receives text describing the local area, status and inventory. Later instructions require several intermediate steps; collecting stone, for example, requires collecting wood, placing a table and crafting a wooden pickaxe. The episode ends at task completion, death or the action limit.}
+\end{frame}
+
+\begin{frame}{Agent--Environment Interaction}
+\begin{block}{Decision-making process}
+\centering
+\begin{tikzpicture}[
+  io/.style={draw=black!65,fill=white,text=black,rounded corners=1.5pt,
+    minimum height=8mm,align=center,font=\scriptsize,inner sep=2pt},
+  arr/.style={-{Latex[length=1.4mm]},draw=black!70,semithick}
+]
+\node[io,minimum width=34mm] (input) at (0,0) {Instruction \(g\), observation \(o_t\),\\history \(H_t\)};
+\node[io,minimum width=27mm] (model) at (3.75,0) {Language model\\\(\pi_\theta\)};
+\node[io,minimum width=27mm] (out) at (7.25,0) {Reasoning \(r_t\)\\Action \(a_t\)};
+\node[io,minimum width=23mm] (env) at (10.8,0) {Environment};
+\draw[arr] (input)--(model);
+\draw[arr] (model)--(out);
+\draw[arr] (out)--node[above,font=\scriptsize] {\(a_t\)} (env);
+\draw[arr] (env.south) -- ++(0,-.54) -|
+   node[pos=.25,above,inner sep=1pt,font=\scriptsize] {New observation \(o_{t+1}\)} (input.south);
+\end{tikzpicture}\par
+\vspace{.5mm}
+\(\displaystyle (r_t,a_t)\sim\pi_\theta(\cdot\mid g,o_t,H_t)\)\par
+\end{block}
+
+\begin{block}{Teacher example: Place a crafting table}
+\vspace{1.5mm}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.39\textwidth}
+\small\raggedright
+\textbf{Reasoning \(r_t\):} I need 2 wood to place a crafting table. The tree is directly in front at [8,7] and I am facing it. I will chop it to collect wood.\par
+\smallskip
+\textbf{Action \(a_t\):} \texttt{DO}\par
+\smallskip
+\textbf{Effect:} Wood \(0\to1\).
+\end{column}
+\begin{column}{.59\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=35mm,keepaspectratio]{craftext_wood_step.pdf}\par
+\end{column}
+\end{columns}
+\end{block}
+\note{This response is from a successful DeepSeek V4 Flash teacher episode. The model produces the reasoning and an action, but only the parsed action is executed. The two world states are from the second decision of place\_table, environment seed 100 and generation seed 0. The outlined target tree disappears and the wood inventory increases from zero to one.}
+\end{frame}
+
+\begin{frame}{Research Hypothesis}
+\begin{block}{Evaluation metric: Success Rate}
+\centering
+\(\displaystyle
+\operatorname{SR}_g(\pi_\theta)=
+\frac{1}{N}\sum_{i=1}^{N}
+\mathbf{1}_{\{\text{task completed in episode }i\}}
+\)\par
+\medskip
+\(N\): number of test episodes for instruction \(g\).
+\end{block}
+
+\begin{block}{Experimental conditions}
+\begin{itemize}
+\item Identical training data
+\item Comparable numbers of trainable parameters
+\end{itemize}
+\end{block}
+
+\begin{block}{Research hypothesis}
+Dynamic chunking can improve task success compared with fixed tokenization.
+\par\medskip
+\centering
+\(\displaystyle
+\operatorname{SR}_g(\pi_{\text{H-Net}})
+\overset{?}{>}
+\operatorname{SR}_g(\pi_{\text{GPT-2}})
+\)\par
+\end{block}
+\note{Define success rate as the fraction of evaluation episodes in which the required task is completed for a fixed instruction. The question mark denotes the direction we test experimentally, not a strict inequality asserted for every task. Both models train on identical data and have comparable parameter counts.}
+\end{frame}
+
+\section{3. Data Collection and Preparation}
+
+\begin{frame}{Dataset Construction}
+\begin{block}{Data collection pipeline}
+\centering
+\begin{tikzpicture}[
+  datastep/.style={draw=black!65,fill=white,text=black,rounded corners=1.5pt,
+    minimum height=10mm,align=center,font=\small,inner sep=2pt},
+  arr/.style={-{Latex[length=1.5mm]},draw=black!70,semithick}
+]
+\node[datastep,minimum width=28mm] (teacher) at (0,0) {DeepSeek\\V4 Flash};
+\node[datastep,minimum width=28mm] (games) at (3.4,0) {Game\\trajectories};
+\node[datastep,minimum width=34mm] (successful) at (7,0) {\textbf{1,780} successful\\trajectories};
+\node[datastep,minimum width=32mm] (examples) at (10.9,0) {\textbf{32,786} prompt--\\completion pairs};
+\draw[arr] (teacher)--(games);
+\draw[arr] (games)--(successful);
+\draw[arr] (successful)--(examples);
+\end{tikzpicture}\par
+\medskip
+\begin{itemize}
+\item 200 worlds \(\times\) 2 planned runs \(\times\) 5 tasks \(=2{,}000\) planned episodes.
+\item Each step of a successful trajectory becomes one dataset example.
+\end{itemize}
+\end{block}
+
+\begin{block}{Dataset split}
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{13pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Subset & World seeds & Trajectories & Examples\\
+\midrule
+Train & 160 & 1,428 & 26,254\\
+Validation & 20 & 177 & 3,379\\
+Test & 20 & 175 & 3,153\\
+\bottomrule
+\end{tabular}\par
+\medskip
+\normalsize Trajectories from the same game world never appear in different subsets.
+\end{block}
+\note{The teacher acts independently. There are 200 initial worlds per task and two planned runs per world. Retain only successful trajectories: 400, 400, 400, 355 and 225 for the five tasks respectively. Every step gives one prompt--completion pair. The 32,786 pairs include train, validation and test splits. Split by the initial world seed to avoid leakage.}
+\end{frame}
+
+\begin{frame}{Training Target}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\textwidth}
+\begin{block}{Teacher prompt (abridged)}
+\begin{minipage}[t][42mm][t]{\linewidth}
+\small\raggedright
+\textbf{Instruction}\par
+\texttt{Place a crafting table.}\par
+\medskip
+\textbf{Current observation}\par
+\texttt{Position: [8,8]; facing: DOWN.}\par
+\texttt{Front cell [9,8]: grass, empty.}\par
+\texttt{Inventory: wood=2}\par
+\medskip
+\textbf{Available action}\par
+\texttt{PLACE\_TABLE}: requires 2 wood and an empty front cell.
+\end{minipage}
+\end{block}
+\end{column}
+\begin{column}{.48\textwidth}
+\begin{block}{Actual teacher response}
+\begin{minipage}[t][42mm][t]{\linewidth}
+\small\raggedright
+\texttt{<reasoning>}\par
+I have 2 wood and the front cell is empty grass, so I can place the crafting table now to complete the goal.\par
+\texttt{</reasoning>}\par
+\medskip
+\texttt{<action>}\key{\texttt{PLACE\_TABLE}}\texttt{</action>}
+\end{minipage}
+\end{block}
+\end{column}
+\end{columns}
+
+\begin{block}{Training and interaction}
+\begin{itemize}
+\item \textbf{Training:} autoregressively predict the complete teacher response.
+\item \textbf{Interaction:} extract and execute the action from the \texttt{<action>} tag.
+\end{itemize}
+\end{block}
+\note{This example uses selected fields from the fifth decision of the successful place\_table episode, environment seed 100 and generation seed 0. The full teacher prompt includes a symbolic map, the interaction history, action definitions and game rules. For the compact models the prompt is shortened, while the original reasoning and action tags are preserved as the target. During interaction the generated action is parsed from the action tag and executed.}
+\end{frame}
+
+\section{4. Experimental Setup and Results}
+
+\begin{frame}{Training Setup}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\textwidth}
+\begin{block}{Models}
+\begin{minipage}[t][39mm][t]{\linewidth}
+{\Large\gpt{GPT-2}}\par
+\smallskip
+Fixed BPE tokenizer trained on the training subset.\par
+\bigskip
+{\Large\key{H-Net}}\par
+\smallskip
+Byte-level text representation with dynamic chunking.
+\end{minipage}
+\end{block}
+\end{column}
+\begin{column}{.48\textwidth}
+\begin{block}{Shared training settings}
+\begin{minipage}[t][39mm][t]{\linewidth}
+\centering
+\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Parameter & Value\\
+\midrule
+Epochs & 5\\
+Optimizer & AdamW\\
+Learning rate & \(3\cdot10^{-4}\)\\
+Effective batch size & 8\\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{block}
+\end{column}
+\end{columns}
+
+\begin{block}{Comparable model sizes}
+\centering
+{\LARGE\bfseries \(\approx 5\) million parameters}\par
+\smallskip
+Both models were trained from scratch on the same data.
+\end{block}
+\note{The two architectures have comparable, rather than identical, numbers of trainable parameters. GPT-2 uses a BPE tokenizer trained on the training subset. Both language models are trained from scratch on the same text with the listed training settings.}
+\end{frame}
+
+\begin{frame}{Success Rate}
+\begin{block}{Success rate on 20 common test worlds per task}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar=3pt,width=127mm,height=40mm,bar width=17pt,
+  xmin=.45,xmax=3.55,ymin=0,ymax=100,
+  xtick={1,2,3},
+  xticklabels={Place Table,Make Wood Pickaxe,Collect Stone},
+  ytick={0,20,40,60,80,100},
+  ylabel={Success rate (\%)},
+  tick label style={font=\small},
+  label style={font=\small},
+  axis line style={draw=black!50},
+  tick style={draw=black!50},
+  ymajorgrids=true,grid style={draw=black!13},
+  legend style={at={(.5,1.03)},anchor=south,legend columns=2,column sep=4mm,draw=none,fill=panelgray,font=\small},
+  nodes near coords={\pgfmathprintnumber[precision=0]{\pgfplotspointmeta}\%},
+  every node near coord/.append style={font=\small,anchor=south},
+  enlarge x limits=false,clip=false
+]
+\addplot[fill=gptblue,draw=gptblue] coordinates {(1,15) (2,0) (3,0)};
+\addplot[fill=hnetteal,draw=hnetteal] coordinates {(1,70) (2,35) (3,10)};
+\legend{GPT-2,H-Net}
+\end{axis}
+\end{tikzpicture}\par
+\end{block}
+\begin{block}{Mean success rate across the three tasks}
+\centering
+\begin{tabular}{c@{\hspace{21mm}}c}
+{\Large\gpt{5\%}} & {\Large\key{38.3\%}}\\
+GPT-2 & H-Net
+\end{tabular}\par
+\end{block}
+\vspace{.5mm}
+{\scriptsize\color{muted}Make Stone Pickaxe and Collect Iron are omitted: successful completion was not established for either model.\par}
+\note{GPT-2 and H-Net achieved 3 versus 14 successes for Place Table, 0 versus 7 for Make Wood Pickaxe, and 0 versus 2 for Collect Stone, respectively. There were 20 common unseen test worlds per task. The means are over the three displayed tasks; Make Stone Pickaxe and Collect Iron are excluded because successful completion was not established for either model.}
+\end{frame}
+
+\begin{frame}{Language Modeling Quality}
+\begin{block}{Bits per byte (BPB)}
+\centering
+GPT-2 predicts tokens, whereas H-Net predicts bytes.\par
+For prompt \(x\) and reference response \(y\):\par
+\smallskip
+\(\displaystyle
+\operatorname{NLL}_\theta(x,y)=
+-\sum_{t=1}^{L}\ln P_\theta(y_t\mid x,y_{<t})
+\)\par
+\smallskip
+\(\displaystyle
+\operatorname{BPB}=
+\frac{\sum_i\operatorname{NLL}_\theta(x_i,y_i)}
+ {\ln 2\cdot\sum_i\operatorname{Bytes}(y_i)}
+\)\par
+\medskip
+Normalization by UTF-8 bytes provides a common unit of comparison.
+\end{block}
+
+\begin{block}{Test-set BPB (lower is better)}
+\centering
+\begin{tabular}{c@{\hspace{25mm}}c}
+{\Large\gpt{0.230}} & {\Large\key{0.265}}\\
+GPT-2 & H-Net
+\end{tabular}\par
+\medskip
+Teacher-forced prediction of 3,153 reference responses.
+\end{block}
+\note{The models are evaluated on the likelihood of the same reference teacher completions, not on freely generated text. The NLL sums the negative log-probabilities of the true next model units and includes the end-of-sequence prediction. Divide the total NLL by ln 2 to convert nats to bits and by the total number of UTF-8 bytes of the original reference responses. GPT-2 achieves lower BPB, whereas H-Net achieves higher success rates on the three reported tasks.}
+\end{frame}
+
+\section{5. Conclusion}
+
+\begin{frame}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\textwidth}
+\begin{block}{Interactive task success}
+\centering
+{\LARGE\gpt{5\%}}\quad vs.\quad {\LARGE\key{38.3\%}}\par
+\smallskip
+GPT-2 vs. H-Net\par
+\smallskip
+{\small Mean success rate across three tasks}\par
+\end{block}
+\end{column}
+\begin{column}{.48\textwidth}
+\begin{block}{Teacher-response prediction}
+\centering
+{\LARGE\gpt{0.230}}\quad vs.\quad {\LARGE\key{0.265}}\par
+\smallskip
+GPT-2 vs. H-Net\par
+\smallskip
+{\small Bits per byte (lower is better)}\par
+\end{block}
+\end{column}
+\end{columns}
+
+\begin{block}{Main finding}
+Better prediction of reference responses does not necessarily lead to better interaction with the environment.
+\end{block}
+
+\begin{block}{Scope of the conclusion}
+The experimental results support our hypothesis in the considered setting but do not establish a general advantage of dynamic chunking over fixed tokenization.
+\end{block}
+\note{The success-rate and BPB comparisons point in opposite directions. The evidence is consistent with our hypothesis in CrafText with the two compact models studied, but cannot establish a universal benefit of dynamic chunking. More independent training runs, larger models and different environments would be needed for broader conclusions.}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,12 @@
+task: collect_iron
+environment_seed: 100
+generation_seed: 0
+max_steps: 150
+history_steps: 5
+enable_thinking: true
+allow_format_repair: false
+generation:
+  max_tokens: 16384
+  reasoning_effort: low
+  temperature: 0.6
+  top_p: 0.95

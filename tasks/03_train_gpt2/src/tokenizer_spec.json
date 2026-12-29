@@ -1,0 +1,16 @@
+{
+  "type": "byte_level_bpe",
+  "vocab_size": 4096,
+  "min_frequency": 2,
+  "special_tokens": {
+    "<|bos|>": 0,
+    "<|eos|>": 1,
+    "<|pad|>": 2,
+    "<|unk|>": 3
+  },
+  "initial_alphabet": "all_256_bytes",
+  "add_prefix_space": false,
+  "training_data": "train_only",
+  "status": "not_trained",
+  "gpt2_reference_tokenizer_used": false
+}

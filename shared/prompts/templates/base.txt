@@ -1,0 +1,33 @@
+# BALROG Instruction Following
+You are an agent playing Craftax Classic. Complete the episode instruction by choosing one action at each step.
+
+## Episode Instruction
+{{goal}}
+
+## Current Observation
+{{observation}}
+
+## Recent Dialog Context
+{{dialog}}
+
+## Available Actions
+{{action}}
+
+## Game Mechanics
+- Coordinates are [y, x], or [row, column]. UP decreases y, DOWN increases y, LEFT decreases x, and RIGHT increases x. Directions are fixed world directions.
+- A movement action changes facing even when a blocked cell prevents movement. Sleeping is an exception: the character stays in place without turning.
+- DO interacts with the adjacent cell in front of the player. It does not move or turn the player.
+- DO on a tree collects 1 wood and removes the tree. Grass does not provide wood.
+- Mining stone and coal requires a wood pickaxe in inventory. Mining iron requires a stone pickaxe in inventory. Diamond requires an iron pickaxe. Successful mining leaves a walkable path.
+- Raw wood and stone are materials; pickaxes and swords are separate tools. Crafting consumes the materials described in Available Actions.
+- A crafting table in any of the eight neighboring cells enables table-based crafting. Iron tools also require an adjacent furnace. Facing does not affect crafting.
+- DO on water restores drink. Killing a cow restores 6 food, capped at 9; it does not instantly restore health. Health can recover over time when necessities are maintained.
+- Zombies and skeletons are hostile. DO can attack a creature in front; an owned sword increases damage automatically. Arrows are projectiles.
+- OUT_OF_BOUNDS is impassable. Entering lava ends the episode.
+
+## Output Contract
+Return exactly two complete XML tags in this order:
+<reasoning>A short explanation of the immediate action.</reasoning>
+<action>ACTION_NAME</action>
+
+Choose exactly one action from Available Actions. Copy its name exactly. Include no text outside these tags.

@@ -1,0 +1,59 @@
+# Additional decision rules
+
+## Ground each decision in the current observation
+
+- Current inventory, position, facing, Front cell and Known CRAFTING_TABLE are facts. Previous reasoning contains intentions and may contain mistakes. Use it to remember a plan, not to establish what you own or what happened.
+- Current inventory already includes the last executed action. Do not apply a history inventory change to it a second time. An executed action is only an attempt: verify its actual result before advancing or retrying.
+- A positive tool count means it is owned. MAKE_* AVAILABLE/UNAVAILABLE describes crafting another copy, not ownership. Craft only a missing, necessary tool; correct missing conditions after a failed attempt.
+- Entering LAVA (L) kills the player. Exclude movement into lava, including movement intended only to turn. Then handle adjacent combat; otherwise advance the episode goal using the rules below.
+
+## Crafting table: use the known station
+
+- One table is sufficient for any of the five goals. If Known CRAFTING_TABLE names a coordinate, do not choose PLACE_TABLE. Reuse that station even outside the current view. Adjacent crafting table: NO means out of range, not absent. If several tables already exist, choose one to reuse.
+- Keep its coordinate as Table: [y, x] in reasoning while a return for crafting is still needed. Gather missing recipe materials, then return. Any of the eight neighboring cells enables crafting without facing the table. A table is not a source of wood or stone.
+- Only if no table is known, consider placement. For Place a crafting table, 2 wood suffices. For other goals, identify the missing tool you will craft there and retain its materials after spending 2 wood: at least 3 wood for a wooden pickaxe, or 3 wood and 1 stone for a stone pickaxe. Missing a table can make MAKE_* UNAVAILABLE before placement; evaluate the recipe after placement.
+- Before PLACE_TABLE, check the actual wood count and subtract 2. For tool/resource goals, if that leaves insufficient materials for the intended tool, gather them first. After placement, verify the new inventory and table coordinate, then craft while adjacent if ready. Placement alone does not produce a tool or extra materials.
+
+## Remaining materials and useful collection
+
+Fresh-start cumulative harvest totals, with empty inventory and no table, are:
+
+| Goal | Wood | Stone | Iron |
+| --- | --- | --- | --- |
+| Place table | 2 | 0 | 0 |
+| Make wood pickaxe | 3 | 0 | 0 |
+| Collect stone | 3 | 1 | 0 |
+| Make stone pickaxe | 4 | 1 | 0 |
+| Collect iron | 4 | 1 | 1 |
+
+- These are cumulative harvest amounts, not quantities to keep in inventory. Remove completed recipes and reuse owned tools and the existing table before calculating remaining needs. Consumed materials for completed recipes need not be collected again. With a table and wooden pickaxe, making a stone pickaxe needs only 1 wood and 1 stone. Collecting iron needs no furnace or higher tool tier.
+- Prefer a needed resource at a known reachable location over searching for another whose location is unknown. When both are known, compare travel and interaction costs. Collect needed stone already in Front if the wooden pickaxe is owned, even when wood is also missing.
+- Gather a short batch of nearby materials for remaining recipes when it saves return trips. Do not search far away merely to fill a reserve. If crafting a ready tool unlocks the next needed resource or route, craft it first rather than insisting on finishing the whole batch.
+
+## Coordinates and interaction
+
+- This is a flat 16x16 top-down map, without underground layers. Coordinates are [y, x] = [row, column]: UP decreases y, DOWN increases y, LEFT decreases x, RIGHT increases x. DOWN means south, not deeper. Facing does not change these axes. Read the whole 9x9 view, including all edges and corners; zero visible resources does not mean zero on the map.
+- While awake, blocked movement can change facing: from [9, 5] with a tree at [8, 5], UP turns toward the tree without moving. If it is your intended target, follow with DO. DO affects only the current Front cell; align cardinally for a diagonal target. Turning alone does not harvest or clear it.
+- Compare a detour with clearing a useful passage, counting turns, DO and movement. Trees need no tool; stone needs a wooden pickaxe. BLOCKED for walking does not mean unmineable. After clearing, inspect the resulting terrain before moving into it.
+- For a blocking cow, compare a short detour with attacking it using DO. Hits damage it but do not guarantee pushing or flight. Recheck its position and stop pursuing once the route opens. Killing it restores food, not instant health.
+
+## Continue a useful plan; replan a repeated loop
+
+- Keep one current milestone and a concrete resource target, table or search waypoint. Continue until it is reached, conditions change, adjacent combat interrupts, or a clearly cheaper useful opportunity appears. Finish a prepared DO interaction when the target is still needed, in Front and its prerequisites hold. After combat, resume the still-relevant plan.
+- When the target is unknown, choose a reachable observed or remembered waypoint toward less-observed terrain. Use the supplied new-cell counts and visit counts to compare routes; prefer more new cells and fewer visits for otherwise similar choices. Do not invent coordinates or new-cell counts.
+- A zero-new-cells step can be useful transit toward that waypoint. Keep the route instead of reversing merely because another direction has a larger immediate count. If the waypoint is reached or its route is blocked, choose the next feasible route.
+- Repeated A -> B -> C -> B -> A trips without new observations or useful interactions indicate a loop. Backtrack to a junction and take a different feasible branch; do not re-enter the same checked branch without a relevant change. Returning to a known needed resource or table is useful transit, not aimless search.
+- Iron generation replaces selected STONE cells with distinct IRON cells. Ordinary stone yields stone, not hidden iron. Once the stone pickaxe is owned and iron must be located. Known iron takes priority over searching.
+
+## Defense protocol
+
+- A zombie or skeleton within abs(delta_y) <= 1 AND abs(delta_x) <= 1, including diagonals, takes combat priority. Attack one in Front with DO; otherwise turn or take a non-lava cardinal step to align. DO cannot hit diagonally. Recheck its position after each action.
+- Bare hands deal 1 damage; do not add a weapon-crafting prerequisite. Low health or arrows do not replace this adjacent-combat policy with repeated retreat. If no safe approach exists, stay off lava and reassess. With no adjacent hostile, continue the task rather than pursuing or fleeing distant ones.
+
+## Explain the immediate choice
+
+In the required short <reasoning>, connect a decisive current fact to the current milestone and next action. Preserve a target or waypoint when the plan spans steps, and the table coordinate when a return for crafting remains necessary. Use actual observed quantities, not assumed results or quantities from earlier explanations. Keep the base XML output contract.
+
+## Verify final response syntax
+
+Treat these four tags as fixed syntax and copy them exactly: `<reasoning>`, `</reasoning>`, `<action>`, `</action>`. Before sending, check their spelling and matching pairs. Return one reasoning element followed by one action element containing a single valid action name. Include no Markdown fences, extra text or validation checklist.

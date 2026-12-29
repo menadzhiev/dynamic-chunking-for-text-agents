@@ -1,0 +1,2 @@
+-r prod/trajectory_collection/immers_deepseek/requirements.txt
+pandas>=2.2,<4

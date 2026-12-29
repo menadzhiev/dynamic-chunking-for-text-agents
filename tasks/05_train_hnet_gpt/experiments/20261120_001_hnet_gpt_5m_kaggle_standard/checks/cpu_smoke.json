@@ -1,0 +1,33 @@
+{
+  "schema": "cmc.experiment_smoke.v1",
+  "device": "cpu",
+  "model_parameters": 5260720,
+  "training_examples": 1,
+  "validation_examples": 1,
+  "optimizer_updates": 1,
+  "longest_train_id": "collect_iron_env_seed_217_gen_seed_1_step_25",
+  "longest_train_symbols": 4946,
+  "loss_mode": "token_mean",
+  "metrics": {
+    "step": 1,
+    "epoch": 1,
+    "loss": 5.579406797489412,
+    "token_loss": 5.579406797489412,
+    "reasoning_loss": 5.578015764821029,
+    "action_loss": 5.734854698181152,
+    "weighted_loss": 5.65643523150109,
+    "ratio_loss": 1.1638344526290894,
+    "objective": 5.614321831068285,
+    "reasoning_tokens": 447,
+    "action_tokens": 4,
+    "target_tokens": 451,
+    "gradient_norm": 1.7655205726623535,
+    "learning_rate": 2.9999999999999997e-06,
+    "seconds": 1.7676768749952316,
+    "symbols_per_chunk": 2.612783940834654
+  },
+  "checkpoint_roundtrip": true,
+  "experiment_config_unchanged": true,
+  "full_training_executed": false,
+  "cuda_training_executed": false
+}

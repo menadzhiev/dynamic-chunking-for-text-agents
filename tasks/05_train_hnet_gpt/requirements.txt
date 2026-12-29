@@ -1,0 +1,11 @@
+torch>=2.6,<3
+einops==0.8.1
+transformers==5.20.2
+tokenizers==0.23.3
+craftax==1.6.1
+jax==0.10.2
+jaxlib==0.10.2
+PyYAML>=6,<7
+matplotlib>=3.10,<4
+pandas>=2.2,<4
+ipython>=8,<10

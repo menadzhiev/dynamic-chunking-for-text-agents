@@ -1,0 +1,21 @@
+{
+  "schema": "cmc.bootstrap_dependency_check.v1",
+  "bundle_sha256": "7310e7524f433c30d906f61709e4f96f309fbcafe845ed0c2d824f62b7cf80d0",
+  "tests": [
+    {
+      "experiment": "20261120_001_hnet_gpt_5m_kaggle_standard",
+      "case": "zip",
+      "status": "passed",
+      "site_packages_disabled": true,
+      "installation_subprocesses_mocked": true
+    },
+    {
+      "experiment": "20261120_001_hnet_gpt_5m_kaggle_standard",
+      "case": "unpacked",
+      "status": "passed",
+      "site_packages_disabled": true,
+      "installation_subprocesses_mocked": true
+    }
+  ],
+  "cuda_training_executed": false
+}

@@ -1,0 +1,38 @@
+schema: cmc.experiment.v1
+model:
+  family: hnet
+  size: 5m
+  overrides: {}
+prompt:
+  builder: scripts/prompt.py
+  history_steps: 5
+platform: local
+data:
+  archive: tasks/02_prepare_dataset/exports/cmc_dataset_2026-11-19_004.zip
+  tasks: null
+  worlds:
+    train: null
+    validation: null
+    test: null
+training:
+  epochs: 1
+evaluation:
+  training_run: latest
+  checkpoint: final
+  evaluation_split: test
+  offline_scope: selected
+  device: auto
+  batch_size: 1
+  num_threads: 4
+  max_new_tokens: 1024
+  examples_per_task: 1
+  tasks:
+  - place_table
+  - make_wood_pickaxe
+  - collect_stone
+  - make_stone_pickaxe
+  - collect_iron
+  world_seeds: null
+  world_limit: null
+  verbose_steps: false
+  allow_interrupted: false

@@ -1,0 +1,454 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=20mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx,booktabs}
+\graphicspath{{figures/}{reports/figures/}}
+\usepackage{microtype}
+\usepackage{needspace}
+\usepackage{placeins}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+\begin{document}
+
+\begin{center}
+{\large AI Through the Lens of Mathematics\par}
+\smallskip
+{\normalsize Final Team Project\par}
+\medskip
+{\LARGE\bfseries Fixed Tokenization vs. Dynamic Chunking: A Case Study in Text-Based Decision Making\par}
+\medskip
+{\large Maksim Menadzhiev\par}
+\end{center}
+\medskip
+
+\section{Introduction}
+
+In most modern language models, text is first converted into a sequence of tokens. The tokenizer is constructed separately from the language model and remains fixed throughout its training.
+
+Hwang et al. (2025)~\mbox{\cite{hwang2025}} propose an alternative approach in which the model itself learns to group consecutive elements of the input sequence during training. Unlike a fixed tokenizer, this approach allows the model to adapt the way it processes text to the learning objective, potentially improving its performance.
+
+The aim of this study is to experimentally investigate the potential advantages of this approach in following multi-step instructions in the interactive CrafText environment.
+
+To this end, I compare two architectures: GPT-2, which uses a fixed tokenizer, and H-Net, which implements the proposed approach. Both models have comparable numbers of trainable parameters and are trained from scratch on the same dataset.
+
+\section{Dynamic Chunking and H-Net}
+
+In GPT-2, text is first divided into tokens, from which hidden representations are constructed. In H-Net, the order of these operations is reversed: hidden representations of individual bytes are constructed first, and chunks are then formed based on these representations.
+
+\begin{center}
+\begin{tikzpicture}[
+    font=\small,
+    stage/.style={draw=black!35, rounded corners=2pt, minimum height=7mm, align=center, inner sep=5pt},
+    flow/.style={-{Latex[length=2mm]}, semithick, draw=black!65}
+]
+    \node[anchor=east,font=\small\bfseries] (gpt) at (0,0) {GPT-2};
+    \node[stage, right=5mm of gpt, minimum width=22mm] (text) {Text};
+    \node[stage, fill=blue!11, right=7mm of text, minimum width=31mm] (tokens) {Tokens};
+    \node[stage, right=7mm of tokens, minimum width=37mm] (gpthidden) {Representations};
+    \draw[flow] (text) -- (tokens);
+    \draw[flow] (tokens) -- (gpthidden);
+    \node[anchor=east,font=\small\bfseries] (hnet) at (0,-1.05) {H-Net};
+    \node[stage, right=5mm of hnet, minimum width=22mm] (bytes) {Bytes};
+    \node[stage, right=7mm of bytes, minimum width=31mm] (hnethidden) {Representations};
+    \node[stage, fill=teal!13, right=7mm of hnethidden, minimum width=37mm] (chunks) {Chunks};
+    \draw[flow] (bytes) -- (hnethidden);
+    \draw[flow] (hnethidden) -- (chunks);
+\end{tikzpicture}
+\end{center}
+
+In H-Net, text is represented as a sequence of bytes using UTF-8 encoding. For example, the string \texttt{get wood} corresponds to the following sequence (\(\sqcup\) denotes a space):
+\[
+\begin{array}{c|cccccccc}
+\text{Character} & g & e & t & \sqcup & w & o & o & d\\
+\text{Byte} & 103 & 101 & 116 & 32 & 119 & 111 & 111 & 100
+\end{array}
+\]
+
+Let \(x=(x_1,\ldots,x_L)\) be the input byte sequence. A trainable encoder transforms it into a sequence of hidden representations \((h_1,\ldots,h_L)\).
+
+To determine chunk boundaries, two trainable linear transformations are applied:
+\[
+q_t=W_qh_t,\qquad k_t=W_kh_t.
+\]
+
+The probability of starting a new chunk is computed using the cosine similarity between \(q_t\) and \(k_{t-1}\):
+\[
+p_t=\frac{1}{2}\left(
+1-\frac{q_t^\top k_{t-1}}{\|q_t\|\,\|k_{t-1}\|}
+\right),\qquad t\geq 2.
+\]
+
+The higher the similarity, the lower the probability of starting a new chunk. The boundary indicator is defined as
+\[
+b_t=\mathbf{1}_{\{p_t\geq 0.5\}},\qquad b_1=1.
+\]
+
+Thus, the sequence of hidden representations is partitioned into consecutive fragments:
+\[
+\underbrace{(h_1,\ldots,h_{k_1})}_{C_1}
+\sqcup\cdots\sqcup
+\underbrace{(h_{k_{M-1}+1},\ldots,h_L)}_{C_M},
+\]
+where \(k_1,\ldots,k_{M-1}\) are the last positions of the first \(M-1\) chunks, and \(\sqcup\) denotes their ordered concatenation.
+
+\Needspace{45mm}
+\begin{center}
+\begin{tikzpicture}[
+    font=\small,
+    byte/.style={draw=black!25, rounded corners=2pt, minimum width=15.5mm, minimum height=16mm, align=center, inner sep=2pt},
+    chunk/.style={draw=black!25, rounded corners=2pt, align=center, minimum height=10mm, inner sep=4pt},
+    flow/.style={-{Latex[length=2mm]}, semithick, draw=black!65}
+]
+    \foreach \i/\charlabel/\b in {1/g/1,2/e/0,3/t/0,4/$\sqcup$/1,5/w/0,6/o/0,7/o/0,8/d/0}{
+        \ifnum\i<4
+            \def\chunkcolor{blue!11}
+        \else
+            \def\chunkcolor{teal!13}
+        \fi
+        \node[byte, fill=\chunkcolor] (b\i) at ({(\i-1)*1.64},0) {\texttt{\charlabel}\\$h_{\i}$\\$b_{\i}=\b$};
+    }
+    \node[chunk, fill=blue!11, minimum width=34mm] (c1) at (4.25,-2.05) {\texttt{get}\\$C_1$};
+    \node[chunk, fill=teal!13, minimum width=46mm] (c2) at (8.65,-2.05) {$\sqcup$\texttt{wood}\\$C_2$};
+    \draw[flow] ($(b1.south)!0.5!(b8.south)$) -- ++(0,-0.55);
+    \node[font=\footnotesize, text=black!70, align=center] at (5.74,-3.0) {Illustrative example of dynamic chunking.};
+\end{tikzpicture}
+\end{center}
+
+Since the encoder and the matrices \(W_q\) and \(W_k\) are trained jointly with the rest of the model, the segmentation strategy can adapt to the learning objective.
+
+For the main network of H-Net, chunks play a role analogous to tokens in GPT-2. Subsequent processing follows standard sequence modeling principles, while the model itself is trained to autoregressively predict the next byte.
+
+\section{Environment and Problem Formulation}
+
+The experiment uses a CrafText-style instruction-following environment based on Craftax Classic. The game world is a two-dimensional grid of size \(16\times16\), in which an agent can move, collect resources, and craft tools. The agent receives a textual description of the \(9\times9\) area around it, together with information about its current status and inventory.
+
+Five tasks of increasing complexity are considered, with a separate maximum number of actions for each task:
+
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+Task & Action limit \\
+\midrule
+Place a crafting table & 50 \\
+Craft a wooden pickaxe & 75 \\
+Collect stone & 100 \\
+Craft a stone pickaxe & 125 \\
+Collect iron & 150 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+More complex tasks require a sequence of intermediate actions. For example, to collect stone, the agent must first collect wood, place a crafting table, and craft a wooden pickaxe.
+
+At each step \(t\), the language model receives an instruction \(g\), the current observation \(o_t\), and the interaction history \(H_t\). It then generates reasoning \(r_t\) and an action \(a_t\):
+\[
+(r_t,a_t)\sim\pi_\theta(\cdot\mid g,o_t,H_t).
+\]
+
+The action is executed in the environment, and the agent receives a new observation. This process is repeated until the task is completed, the agent dies, or an episode limit is reached.
+
+\Needspace{38mm}
+\begin{center}
+\begin{tikzpicture}[
+    font=\small,
+    stage/.style={draw=black!35, rounded corners=2pt, minimum height=9mm, align=center, inner sep=5pt},
+    flow/.style={-{Latex[length=2mm]}, semithick, draw=black!65}
+]
+    \node[stage, minimum width=33mm] (input) {Instruction,\\observation, history};
+    \node[stage, fill=blue!11, right=8mm of input, minimum width=30mm] (lm) {Language model\\$\pi_\theta$};
+    \node[stage, fill=teal!13, right=8mm of lm, minimum width=28mm] (output) {Reasoning $r_t$\\Action $a_t$};
+    \node[stage, right=9mm of output, minimum width=23mm] (env) {Environment};
+    \draw[flow] (input) -- (lm);
+    \draw[flow] (lm) -- (output);
+    \draw[flow] (output) -- node[above,font=\footnotesize] {$a_t$} (env);
+    \draw[flow] (env.south) -- ++(0,-.65) -|
+        node[pos=.25,below,font=\footnotesize] {New observation $o_{t+1}$} (input.south);
+\end{tikzpicture}
+\end{center}
+
+\Needspace{118mm}
+For example, consider the instruction \emph{Place a crafting table}. The following response was generated by the teacher model, DeepSeek V4 Flash, during a successful episode:
+
+\begin{quote}
+\small
+\textbf{Reasoning:} I need 2 wood to place a crafting table. The tree is directly in front at [8,7] and I am facing it. I will chop it to collect wood.
+
+\textbf{Action:} \texttt{DO}.
+\end{quote}
+
+As a result of this action, the tree disappears and the amount of wood in the agent's inventory increases from zero to one.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\linewidth]{craftext_wood_step.pdf}
+\caption{Visualization of the saved world states before and after the action. The dashed rectangle denotes the agent's observation area. The example is taken from the second decision in the \texttt{place\_table} episode (environment seed 100, generation seed 0).}
+\label{fig:craftext-example}
+\end{figure}
+
+The main evaluation metric is the success rate (SR), defined as the proportion of test episodes in which the required task is completed:
+\[
+\operatorname{SR}_g(\pi_\theta)=
+\frac{1}{N}\sum_{i=1}^{N}
+\mathbf{1}_{\{\text{task completed in episode }i\}},
+\]
+where \(N\) is the number of test episodes for instruction \(g\).
+
+\textbf{Research hypothesis.} With identical training data and comparable numbers of trainable parameters, dynamic chunking can improve the success rate of language agents on multi-step instructions compared with fixed tokenization.
+
+\section{Data Collection and Preparation}
+
+DeepSeek V4 Flash was used as the teacher model for data collection. The model interacted with the environment and selected actions independently, without human intervention. For each of the five tasks, 200 game worlds were selected, with two planned runs per world.
+
+The teacher was given an adapted BALROG instruction-following prompt containing the instruction, current observation, interaction history, available actions, and game mechanics. It was required to generate reasoning followed by an action.
+
+\Needspace{76mm}
+\begin{figure}[H]
+\centering
+\small
+\begin{minipage}{0.95\linewidth}
+\hrule
+\vspace{4pt}
+\textbf{Teacher prompt (selected excerpts)}
+\par\vspace{3pt}
+\begin{minipage}[t]{0.53\linewidth}
+\footnotesize\raggedright
+\textbf{Episode instruction}\par
+\texttt{Place a crafting table.}\par\smallskip
+\textbf{Current observation}\par
+\texttt{Step: 4}\par
+\texttt{Position [y, x]: [8, 8]; facing: DOWN.}\par
+\texttt{Front cell [9, 8]: terrain=grass;}\par
+\texttt{entities=none.}\par
+\texttt{Inventory: wood=2}\par\smallskip
+\textbf{Available action (excerpt)}\par
+\texttt{PLACE\_TABLE: place a crafting table in front when nothing is in front; requires 2 wood.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.43\linewidth}
+\footnotesize
+\textbf{Symbolic map (9\(\times\)9)}
+\begin{verbatim}
+y\x  4  5  6  7  8  9 10 11 12
+ 4 .  :  ~  ~  :  ~  ~  ~  ~
+ 5 .  .  :  .  .  :  ~  ~  ~
+ 6 .  .  .  .  .  .  ~  ~  ~
+ 7 .  .  .  .  .  .  .  ~  ~
+ 8 .  T  .  .  @  .  .  .  ~
+ 9 .  .  .  .  .  .  T  ~  ~
+10 .  .  .  .  .  :  ~  ~  ~
+11 %  .  .  .  .  .  ~  ~  ~
+12 %  %  %  .  .  ~  ~  ~  ~
+\end{verbatim}
+\end{minipage}
+\vspace{4pt}
+\hrule
+\vspace{4pt}
+\textbf{Actual teacher response}\par
+\footnotesize
+\texttt{<reasoning>}I have 2 wood and the front cell is empty grass, so I can place the crafting table now to complete the goal.\texttt{</reasoning>}\par
+\texttt{<action>PLACE\_TABLE</action>}
+\vspace{4pt}
+\hrule
+\end{minipage}
+\caption{Selected fields from a real teacher prompt and its response on the fifth decision of the successful \texttt{place\_table} episode (environment seed 100, generation seed 0). The full prompt also includes the remaining observation, history, action definitions, and game rules.}
+\label{fig:teacher-prompt}
+\end{figure}
+
+Only successful trajectories were used to construct the dataset. Each step of a successful trajectory constitutes a separate training example.
+
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+Task & Trajectories & Examples \\
+\midrule
+Place Table & 400 & 2,773 \\
+Make Wood Pickaxe & 400 & 4,775 \\
+Collect Stone & 400 & 7,008 \\
+Make Stone Pickaxe & 355 & 9,367 \\
+Collect Iron & 225 & 8,863 \\
+\midrule
+\textbf{Total} & \textbf{1,780} & \textbf{32,786} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For training the compact models, the prompt was shortened while retaining the essential information about the environment. The teacher's original reasoning and action were retained as the training target.
+
+Both models are trained to autoregressively generate the complete teacher response, including the reasoning and action tags. During interaction with the environment, the action is extracted from the \texttt{<action>} tag of the generated response and executed.
+
+\Needspace{27mm}
+\begin{center}
+\begin{tikzpicture}[
+    font=\small,
+    stage/.style={draw=black!35,rounded corners=2pt,minimum height=11mm,align=center,inner sep=5pt},
+    flow/.style={-{Latex[length=2mm]},semithick,draw=black!65}
+]
+    \node[stage,fill=blue!11,minimum width=27mm] (teacher) {Teacher\\model};
+    \node[stage,right=6mm of teacher,minimum width=30mm] (trajectories) {Game\\trajectories};
+    \node[stage,fill=teal!13,right=6mm of trajectories,minimum width=32mm] (success) {Successful\\episodes: 1,780};
+    \node[stage,right=6mm of success,minimum width=38mm] (pairs) {Prompt--completion\\pairs: 32,786};
+    \draw[flow] (teacher) -- (trajectories);
+    \draw[flow] (trajectories) -- (success);
+    \draw[flow] (success) -- (pairs);
+\end{tikzpicture}
+\end{center}
+
+\Needspace{40mm}
+The dataset was split by initial game-world seeds to prevent trajectories from the same world from appearing in different subsets.
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Subset & Worlds & Trajectories & Examples \\
+\midrule
+Train & 160 & 1,428 & 26,254 \\
+Validation & 20 & 177 & 3,379 \\
+Test & 20 & 175 & 3,153 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Thus, both architectures were trained on the same textual data and evaluated on previously unseen game worlds.
+
+\section{Experimental Setup and Results}
+
+\subsection{Model Training}
+
+Two compact models, GPT-2 and H-Net, with comparable numbers of trainable parameters (approximately five million), were selected for the experiment.
+
+GPT-2 used a BPE tokenizer trained on the training subset, whereas H-Net used a byte-level representation of the text.
+
+Both models were trained from scratch on the same data using the following settings:
+
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+Parameter & Value \\
+\midrule
+Number of epochs & 5 \\
+Optimizer & AdamW \\
+Learning rate & \(3\cdot10^{-4}\) \\
+Effective batch size & 8 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Success Rate}
+
+After training, both models were evaluated on the same test worlds, which had not been seen during training.
+
+\Needspace{45mm}
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+Task & GPT-2 & H-Net \\
+\midrule
+Place Table & 15\% & \textbf{70\%} \\
+Make Wood Pickaxe & 0\% & \textbf{35\%} \\
+Collect Stone & 0\% & \textbf{10\%} \\
+\midrule
+\textbf{Mean Success Rate} & \textbf{5\%} & \textbf{38.3\%} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\Needspace{78mm}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    width=.89\linewidth,
+    height=61mm,
+    bar width=18pt,
+    xmin=0.45,xmax=3.55,
+    ymin=0,ymax=100,
+    xtick={1,2,3},
+    xticklabels={Place Table,Make Wood Pickaxe,Collect Stone},
+    ytick={0,20,40,60,80,100},
+    ylabel={Success Rate (\%)},
+    tick label style={font=\small},
+    label style={font=\small},
+    axis line style={draw=black!50},
+    tick style={draw=black!50},
+    ymajorgrids=true,
+    grid style={draw=black!13},
+    legend style={at={(0.5,1.04)},anchor=south,legend columns=2,draw=none,font=\small},
+    nodes near coords={\pgfmathprintnumber[precision=0]{\pgfplotspointmeta}\%},
+    every node near coord/.append style={font=\small,anchor=south},
+    enlarge x limits=false,
+    clip=false
+]
+\addplot[fill=blue!37,draw=blue!55] coordinates {(1,15) (2,0) (3,0)};
+\addplot[fill=teal!42,draw=teal!70] coordinates {(1,70) (2,35) (3,10)};
+\legend{GPT-2,H-Net}
+\end{axis}
+\end{tikzpicture}
+\caption{Success rate for the two architectures on 20 common test worlds per task.}
+\label{fig:success-rate}
+\end{figure}
+
+H-Net achieved a higher success rate on all three tasks. Successful completion of the two most difficult tasks was not established for either model, so these tasks are not shown in the figure.
+
+\subsection{Language Modeling Quality}
+
+To compare the models' ability to predict the teacher's responses, we use the negative log-likelihood:
+\[
+\operatorname{NLL}_\theta(x,y)=
+-\sum_{t=1}^{L}\ln P_\theta(y_t\mid x,y_{<t}),
+\]
+where \(x\) is the prompt and \(y\) is the reference teacher response, represented as a sequence of \(L\) model input units.
+
+Since GPT-2 predicts tokens and H-Net predicts bytes, their mean losses per sequence element cannot be compared directly. Instead, we use the bits-per-byte (BPB) metric:
+\[
+\operatorname{BPB}=
+\frac{\sum_i\operatorname{NLL}_\theta(x_i,y_i)}
+{\ln 2\cdot\sum_i\operatorname{Bytes}(y_i)}.
+\]
+The negative log-likelihood includes the end-of-sequence prediction, and \(\operatorname{Bytes}(y_i)\) is the length of the original response in UTF-8 bytes. Normalizing by the number of bytes provides a common unit for comparing predictions of the same reference text under different segmentation strategies.
+
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+Model & Bits per byte (lower is better) \\
+\midrule
+GPT-2 & \textbf{0.230} \\
+H-Net & 0.265 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Thus, GPT-2 predicts the teacher's reference responses better, whereas H-Net is more successful at following instructions in the interactive environment.
+
+\Needspace{55mm}
+\section{Conclusion}
+
+In this work, we experimentally compared two approaches to text representation in language models: conventional tokenization in GPT-2 and dynamic chunking in H-Net.
+
+With comparable numbers of trainable parameters and identical training data, H-Net achieved a higher success rate on all three evaluated tasks, whereas GPT-2 performed better in terms of bits per byte.
+
+Thus, more accurate prediction of the teacher's responses does not necessarily lead to more successful interaction with the environment.
+
+These results support our hypothesis concerning the advantages of dynamic chunking for agent-based tasks. However, drawing more general conclusions requires experiments with larger models, different environments, and multiple independent training runs.
+
+\begingroup
+\begin{thebibliography}{9}
+\small
+\setlength{\itemsep}{2pt}
+
+\bibitem{hwang2025}
+S. Hwang, B. Wang, and A. Gu. Dynamic Chunking for End-to-End Hierarchical Sequence Modeling. 2025. arXiv:2507.07955v2.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}

@@ -1,0 +1,21 @@
+[project]
+name = "cmc-test-assignment"
+version = "0.1.0"
+description = "Dynamic tokenization for compact language agents in CrafText"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["external", ".cmc_venv", "**/checkpoints/**"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+# These entry points set the project import path before importing its modules.
+"scripts/select_worlds.py" = ["E402"]
+"scripts/check_world_resources.py" = ["E402"]
+"scripts/check_world_reachability.py" = ["E402"]
+"tasks/01_zero_shot/prod/trajectory_collection/collect_trajectories.py" = ["E402"]
+"tasks/01_zero_shot/prod/collection_analysis/scan_results.py" = ["E402"]
+"tasks/01_zero_shot/collect_trajectories.ipynb" = ["E402"]

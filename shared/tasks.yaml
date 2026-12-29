@@ -1,0 +1,15 @@
+place_table:
+  instruction: Place a crafting table.
+  achievement: PLACE_TABLE
+make_wood_pickaxe:
+  instruction: Craft a wooden pickaxe.
+  achievement: MAKE_WOOD_PICKAXE
+collect_stone:
+  instruction: Collect stone.
+  achievement: COLLECT_STONE
+make_stone_pickaxe:
+  instruction: Craft a stone pickaxe.
+  achievement: MAKE_STONE_PICKAXE
+collect_iron:
+  instruction: Collect iron.
+  achievement: COLLECT_IRON

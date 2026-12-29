@@ -1,0 +1,9 @@
+-r tasks/01_zero_shot/requirements.txt
+craftax==1.6.1
+jax==0.10.2
+jaxlib==0.10.2
+numpy==2.4.6
+PyYAML>=6,<7
+matplotlib>=3.10,<4
+ipython>=9,<10
+ipykernel>=6,<8

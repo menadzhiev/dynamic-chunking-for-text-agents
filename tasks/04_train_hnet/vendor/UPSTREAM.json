@@ -1,0 +1,37 @@
+{
+  "repository": "https://github.com/goombalab/hnet",
+  "commit": "3673fe1217ebeb0d1438c7c71d58d32bdd190ec2",
+  "original_files": {
+    "hnet/__init__.py": "751299a3b3031ff6798c9cc8907d7668506e6f97214550b1a4140bce7218bb58",
+    "hnet/utils/__init__.py": "2abb2b91d0dcbbef8c27044f2975169e39bfc50c9d1078ae792864d5f3024c1c",
+    "hnet/utils/train.py": "83534fe9ddf769f78bac331fbb7aacd8a9412a30e2f5cdf180f4d25434c3d27e",
+    "hnet/utils/tokenizers.py": "54cab079f23c0b8206b547768b05a9359e75b491b5be2ca83af278edcadcc471",
+    "hnet/models/mixer_seq.py": "0bc826c44945bca068cda527ad96b1a974fd834befc670fcddf261eb29f492d0",
+    "hnet/models/__init__.py": "a1c440b60b78417b6eba187e76fc8eba38858a1924d57a54f919c976b44feae2",
+    "hnet/models/hnet.py": "237b0295cf8270e1902aba5761f6ffe7ba137a5770f2d63a9f04209816f10433",
+    "hnet/models/config_hnet.py": "9a330106a3011d13efcb98f50bb22ff4338855d07e317ce470220973d4ef3822",
+    "hnet/modules/dc.py": "b0a30a75245a0f6911a92a56e6be80a3725fc27aa859bd0e9905c239fe87bb38",
+    "hnet/modules/__init__.py": "9fa36b91251f128dc6dad1d141c69925d79ce65b27186312e784f6016995e275",
+    "hnet/modules/mlp.py": "e53d752dea8318a326f3acb56ac15bbc4095b98d89fbf9b00ba76ee5678b16ab",
+    "hnet/modules/isotropic.py": "6a152c20cdd75df7397461543ca2203cb89d6ec1ee2751335acf1425b45dd4ff",
+    "hnet/modules/utils.py": "a87f57bc2f85d5e78749a20b3800cac802864021f95db9ed6b292c94a02f3f8c",
+    "hnet/modules/block.py": "1d86ab09763f5da358b9df5ff22d1afb5182c6cd7ac8ad76c452c84e83a24a4c",
+    "hnet/modules/rotary.py": "0e35cbfbe75a8991a9b6c238e474920e50b2e960ac6e36957be8233d84005c9a",
+    "hnet/modules/mha.py": "81b0b175797810388f35df969ddd7252b71a6e2ca8cada941149811daac37ed0"
+  },
+  "mamba_reference": {
+    "repository": "https://github.com/state-spaces/mamba",
+    "commit": "e9594ce1c732d97440f0332fdc43170a2294dbfa",
+    "file": "mamba_ssm/modules/ssd_minimal.py"
+  },
+  "portable_adapter": "src/portable: unchanged HNet/STE/routing/chunking class bodies; float32 EMA and PyTorch kernels",
+  "mamba_reference_files": {
+    "mamba2.py": "605e4439ff0baec8d8acaf4a191d9f0570eea9900065a065909124c472b08707",
+    "layernorm_gated.py": "eb6252e247b90f1c8a75946efbc1a221e0c4da701b6757ddae49f3495cf7a42f"
+  },
+  "author_dependencies": {
+    "mamba_commit": "a6a1dae6efbf804c9944a0c2282b437deb4886d8",
+    "flash_attn": "2.8.0.post2",
+    "causal_conv1d_commit": "e940ead2fd962c56854455017541384909ca669f"
+  }
+}

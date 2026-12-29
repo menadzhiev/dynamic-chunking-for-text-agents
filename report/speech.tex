@@ -1,0 +1,203 @@
+\documentclass[12pt]{article}
+
+% Compile with: latexmk -pdf speech.tex
+% Portrait pages designed to fit a phone screen. One page per presentation slide.
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[paperwidth=90mm,paperheight=190mm,top=8mm,bottom=8mm,left=7mm,right=7mm]{geometry}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\usepackage{microtype}
+
+\definecolor{navy}{HTML}{15283F}
+\definecolor{muted}{HTML}{536477}
+\definecolor{rulegray}{HTML}{D8E1E8}
+\renewcommand{\familydefault}{\sfdefault}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.4em}
+\pagestyle{empty}
+\raggedbottom
+
+\newcommand{\totalslides}{15}
+\newcommand{\speechplaceholder}{%
+  {\color{muted}\itshape Speech text to be added.}%
+}
+
+% Arguments: slide number, slide title, provisional speaking time.
+% Replace \speechplaceholder in each block with the English speaking script.
+\newenvironment{speechslide}[3]{%
+  \clearpage
+  \thispagestyle{empty}
+  {\color{navy}\large\bfseries Slide #1/\totalslides}\hfill
+  {\color{muted}\small #3}\par
+  \vspace{1mm}
+  {\color{navy}\Large\bfseries\raggedright #2\par}
+  \vspace{2mm}
+  {\color{rulegray}\hrule height 0.7pt}
+  \vspace{4mm}
+  \fontsize{13.5}{17}\selectfont\color{navy}\raggedright
+}{%
+  \par
+}
+
+\begin{document}
+
+% Provisional total speaking time: 9 min 45 sec; 15 sec buffer.
+
+\begin{speechslide}{1}{Title}{10 s}
+Hello everyone. My name is Maksim Menadzhiev, and today I'm going to present my project, in which I compare \textbf{fixed tokenization} and \textbf{dynamic chunking} in the context of text-based decision making.
+\end{speechslide}
+
+\begin{speechslide}{2}{Introduction:\newline Fixed Tokenization vs. Dynamic Chunking}{45 s}
+Most modern language models use \textbf{fixed tokenization}. This means that text is divided into tokens before it enters the neural network.
+
+However, this paper, published in 2025, proposes an alternative approach called \textbf{dynamic chunking}, implemented in the H-Net architecture.
+
+The main difference is that the model itself learns how to divide the input sequence into chunks during training.
+
+Why might this be useful? Dynamic chunking gives the model an \textbf{additional degree of freedom}, allowing it to adapt its text representation to the learning objective.
+
+In this project, I investigate whether this additional flexibility can improve performance on agent-based tasks.
+\end{speechslide}
+
+\begin{speechslide}{3}{Table of Contents}{10 s}
+First, I'll explain how H-Net works. Then I'll describe the experimental environment and data collection process. Finally, I'll present the results and draw some conclusions.
+\end{speechslide}
+
+\begin{speechslide}{4}{Architecture Comparison}{40 s}
+In this experiment, I compare two architectures: \textbf{GPT-2 and H-Net}.
+
+In GPT-2, we first divide text into tokens and then construct hidden representations of these tokens.
+
+In H-Net, the order of these operations is reversed. First, we convert text into a sequence of bytes using UTF-8 encoding, as shown in this example.
+
+Then a trainable encoder constructs hidden representations of individual bytes.
+
+Based on these representations, the model decides how to group consecutive bytes into chunks. Let's look at how this mechanism works.
+\end{speechslide}
+
+\begin{speechslide}{5}{Boundary Detection}{55 s}
+For each hidden representation, we construct two vectors, a \textbf{query and a key}, using trainable linear transformations.
+
+Then, we compare the query of the current byte with the key of the previous byte using cosine similarity.
+
+Based on this similarity, we calculate \(p_t\), which represents the probability of starting a new chunk at position \(t\).
+
+The idea is quite intuitive: the more similar these vectors are, the lower the probability of starting a new chunk.
+
+Finally, if this probability is at least \(0.5\), we start a new chunk. Otherwise, we continue the current one.
+
+The first byte always starts a new chunk.
+\end{speechslide}
+
+\begin{speechslide}{6}{Chunk Formation}{40 s}
+Here we can see an illustrative example of how this mechanism works.
+
+The boundary indicator equals one at the first and fourth positions. As a result, the sequence of hidden representations is divided into two chunks: \textquotedblleft{}get\textquotedblright{} and \textquotedblleft{}wood\textquotedblright{}, including the space before the second word.
+
+In this architecture, \textbf{chunks play a role similar to tokens} in conventional language models.
+
+The main difference is that these units are learned dynamically during training, rather than determined by a fixed tokenizer. H-Net still predicts the next byte autoregressively.
+\end{speechslide}
+
+\begin{speechslide}{7}{CrafText}{40 s}
+Now let's move on to the experimental environment.
+
+CrafText is a two-dimensional game world where an agent can move, collect resources and craft tools. At each step, the agent receives a textual description of the area around it.
+
+For our experiment, I selected five tasks of increasing complexity.
+
+The more difficult tasks require several intermediate steps. For example, to collect stone, the agent must first collect wood, place a crafting table and craft a wooden pickaxe.
+
+Therefore, the agent needs to make a sequence of decisions to achieve its goal.
+\end{speechslide}
+
+\begin{speechslide}{8}{Agent--Environment Interaction}{50 s}
+At each step, the model receives three components: the task instruction, the current observation and the interaction history.
+
+Based on this information, the model generates \textbf{reasoning and an action}. The action is executed in the environment, and the agent receives a new observation.
+
+This process continues until the task is completed, the agent dies, or the action limit is reached.
+
+Here we can see a real example from the teacher model. The agent needs two units of wood to place a crafting table. It detects a tree directly in front of it and decides to chop it.
+
+As a result, the tree disappears, and the amount of wood in the inventory increases from zero to one.
+\end{speechslide}
+
+\begin{speechslide}{9}{Research Hypothesis}{30 s}
+To evaluate the performance of our agents, we use the \textbf{success rate}. It is simply the proportion of episodes in which the agent successfully completes a given task.
+
+Our hypothesis is that, with the same training data and comparable numbers of parameters, \textbf{dynamic chunking can lead to a higher success rate} than fixed tokenization.
+
+We will now test this hypothesis experimentally.
+\end{speechslide}
+
+\begin{speechslide}{10}{Dataset Construction}{45 s}
+To collect the training data, I used \textbf{DeepSeek V4 Flash} as the teacher model. It interacted with the environment independently.
+
+For each of the five tasks, I selected 200 game worlds and planned two runs per world. In total, we obtained 1,780 successful trajectories.
+
+Each step of a successful trajectory became a separate example, resulting in \textbf{32,786 prompt-completion pairs}.
+
+Finally, the dataset was divided into training, validation and test subsets by game-world seeds. This ensures that the same game world does not appear in different subsets.
+\end{speechslide}
+
+\begin{speechslide}{11}{Training Target}{35 s}
+Here is an example of a prompt and the corresponding response generated by the teacher model.
+
+The original prompt was quite long, so I shortened it for training our smaller models while preserving the essential information.
+
+Both models were trained to predict the \textbf{complete teacher response}, including reasoning and action.
+
+However, during interaction with the environment, we simply extract the action from the action tag and execute it.
+\end{speechslide}
+
+\begin{speechslide}{12}{Training Setup}{30 s}
+For a fair comparison, I selected two compact models with comparable numbers of trainable parameters, approximately \textbf{five million each}.
+
+GPT-2 used a BPE tokenizer trained on the training subset, while H-Net used a byte-level text representation.
+
+Both models were trained from scratch on the same dataset, using the same training settings presented on this slide.
+\end{speechslide}
+
+\begin{speechslide}{13}{Success Rate}{55 s}
+Now let's look at the experimental results.
+
+Both models were evaluated on the same twenty previously unseen game worlds for each task.
+
+As we can see, H-Net achieved a higher success rate on all three tasks presented here.
+
+For the first task, the success rate was 15 percent for GPT-2 and 70 percent for H-Net.
+
+H-Net also successfully completed the next two tasks in some episodes, while GPT-2 did not complete them.
+
+Neither model demonstrated successful completion of the two most difficult tasks, so they are not included in this graph.
+
+The mean success rate across the three presented tasks was \textbf{5 percent for GPT-2 and 38.3 percent for H-Net}.
+\end{speechslide}
+
+\begin{speechslide}{14}{Language Modeling Quality}{65 s}
+I also wanted to compare how well the two models predict the teacher's responses.
+
+For this purpose, we use the negative log-likelihood, which is the sum of the negative log-probabilities assigned to the correct next sequence elements.
+
+However, GPT-2 predicts tokens, while H-Net predicts bytes. Therefore, their average losses per sequence element are not directly comparable.
+
+To solve this problem, we normalize the negative log-likelihood by the number of bytes in the original text and convert it into bits. This gives us a common metric called \textbf{bits per byte}.
+
+We calculated this metric on 3,153 reference responses from the test subset.
+
+Interestingly, GPT-2 performed better according to this metric, even though H-Net was more successful in the environment.
+\end{speechslide}
+
+\begin{speechslide}{15}{Conclusion}{35 s}
+The main observation is that better prediction of the teacher's responses does not necessarily lead to more successful interaction with the environment.
+
+Although GPT-2 achieved a lower \textbf{bits-per-byte score}, H-Net achieved a substantially higher success rate in our experiment.
+
+These results support our hypothesis in this particular experimental setting. However, they do not establish a general advantage of dynamic chunking over fixed tokenization.
+
+Thank you for your attention.
+\end{speechslide}
+
+\end{document}
